@@ -10,7 +10,8 @@ import torch
 from torch.utils.data import DataLoader
 
 from dataset import EuroSATLULC, LULC_CLASSES
-from train import NanoGeoViT, make_transforms
+from model import NanoGeoViT
+from train import make_transforms
 
 
 def evaluate_split(ckpt_path: str, data_root: str, split: str, batch_size: int = 128):

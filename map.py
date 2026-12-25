@@ -13,7 +13,8 @@ import torch
 from torch.utils.data import DataLoader
 
 from dataset import EuroSATLULC, LULC_CLASSES
-from train import NanoGeoViT, make_transforms
+from model import NanoGeoViT
+from train import make_transforms
 
 # RGB colors for [Water, Vegetation, Built-up]
 CLASS_COLORS = [

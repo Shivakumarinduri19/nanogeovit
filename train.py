@@ -18,70 +18,11 @@ from torch.utils.data import DataLoader
 from torchvision import transforms
 
 from dataset import EuroSATLULC, LULC_CLASSES
+from model import NanoGeoViT
 
 IMG_SIZE = 64
 PATCH = 8
 NUM_CLASSES = 3
-
-
-# ---------------------- tiny ViT ----------------------
-class PatchEmbed(nn.Module):
-    def __init__(self, img_size=64, patch=8, in_ch=3, dim=128):
-        super().__init__()
-        self.n = (img_size // patch) ** 2
-        self.proj = nn.Conv2d(in_ch, dim, kernel_size=patch, stride=patch)
-
-    def forward(self, x):
-        x = self.proj(x)            # (B, dim, H/P, W/P)
-        x = x.flatten(2).transpose(1, 2)  # (B, N, dim)
-        return x
-
-
-class TransformerBlock(nn.Module):
-    def __init__(self, dim=128, heads=4, mlp_ratio=4, drop=0.1):
-        super().__init__()
-        self.norm1 = nn.LayerNorm(dim)
-        self.attn = nn.MultiheadAttention(dim, heads, dropout=drop, batch_first=True)
-        self.norm2 = nn.LayerNorm(dim)
-        self.mlp = nn.Sequential(
-            nn.Linear(dim, dim * mlp_ratio),
-            nn.GELU(),
-            nn.Dropout(drop),
-            nn.Linear(dim * mlp_ratio, dim),
-            nn.Dropout(drop),
-        )
-
-    def forward(self, x):
-        h = self.norm1(x)
-        a, _ = self.attn(h, h, h)
-        x = x + a
-        x = x + self.mlp(self.norm2(x))
-        return x
-
-
-class NanoGeoViT(nn.Module):
-    def __init__(self, img_size=64, patch=8, dim=128, depth=6, heads=4, num_classes=3, drop=0.1):
-        super().__init__()
-        self.patch = PatchEmbed(img_size, patch, 3, dim)
-        n_patches = (img_size // patch) ** 2
-        self.cls = nn.Parameter(torch.zeros(1, 1, dim))
-        self.pos = nn.Parameter(torch.zeros(1, n_patches + 1, dim))
-        nn.init.trunc_normal_(self.pos, std=0.02)
-        nn.init.trunc_normal_(self.cls, std=0.02)
-        self.blocks = nn.ModuleList([TransformerBlock(dim, heads, 4, drop) for _ in range(depth)])
-        self.norm = nn.LayerNorm(dim)
-        self.head = nn.Linear(dim, num_classes)
-
-    def forward(self, x):
-        x = self.patch(x)
-        B = x.size(0)
-        cls = self.cls.expand(B, -1, -1)
-        x = torch.cat([cls, x], dim=1)
-        x = x + self.pos
-        for b in self.blocks:
-            x = b(x)
-        x = self.norm(x[:, 0])
-        return self.head(x)
 
 
 # ---------------------- training ----------------------

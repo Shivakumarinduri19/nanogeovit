@@ -56,13 +56,24 @@ Evaluated on `checkpoints/nanogeovit_best.pt` on GPU (`cuda`):
 | Vegetation | 2,700 | 0.9342 | 0.9774 | 0.9553 |
 | Built-up | 1,100 | 0.9735 | 0.9700 | 0.9718 |
 
-### Test Split (`2,450` samples) — **95.10%** (`2330 / 2450`)
+### Test Split (`2,450` samples) — **96.20%** (`2357 / 2450`)
 
 | Class | Support | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
-| Water | 550 | 0.9556 | 0.8618 | 0.9063 |
-| Vegetation | 1,350 | 0.9396 | 0.9800 | 0.9594 |
-| Built-up | 550 | 0.9762 | 0.9691 | 0.9726 |
+| Water | 550 | 0.9447 | 0.9000 | 0.9218 |
+| Vegetation | 1,350 | 0.9573 | 0.9793 | 0.9681 |
+| Built-up | 550 | 0.9908 | 0.9818 | 0.9863 |
+
+## Model Efficiency
+
+Benchmarked on `64x64x3` patches (`batch=1`, 200 iterations after 20 warmup iterations):
+
+| Metric | Value |
+|---|---|
+| Parameters | `1,223,427` (`1.22M`) |
+| Model Size (`model.safetensors`) | `4.67 MB` |
+| CPU Latency (`batch=1`) | `3.31 ms` |
+| GPU Latency (`batch=1`, RTX 4050) | `3.62 ms` |
 
 ## Training Details
 
@@ -73,8 +84,19 @@ Evaluated on `checkpoints/nanogeovit_best.pt` on GPU (`cuda`):
 
 ## Usage
 
+### Load from Hugging Face Hub
+
+```python
+from model import NanoGeoViT
+
+model = NanoGeoViT.from_pretrained("shivainduri/nanogeovit")
+model.eval()
+```
+
+### Local Training & Evaluation
+
 ```bash
-pip install torch torchvision pillow numpy
+pip install torch torchvision pillow numpy huggingface_hub safetensors
 ```
 
 ```bash
@@ -89,14 +111,19 @@ python test.py
 
 # Generate final LULC classification map
 python map.py
+
+# Push safetensors + config.json + code to Hugging Face Hub
+python push_to_hf.py --repo-id shivainduri/nanogeovit
 ```
 
 ## Files
 
+- `model.py` — `NanoGeoViT` with `PyTorchModelHubMixin` (`from_pretrained` / `push_to_hub`)
 - `dataset.py` — `EuroSATLULC` dataset loader
-- `train.py` — `NanoGeoViT` model definition and training loop
+- `train.py` — Training loop
 - `validate.py` — Validation metrics and confusion matrix
 - `test.py` — Test metrics and confusion matrix
 - `map.py` — Generates `outputs/final_lulc_map.png`
+- `push_to_hf.py` — Converts checkpoint to `safetensors` + `config.json` and pushes to Hugging Face Hub
 - `checkpoints/nanogeovit_best.pt` — Trained model weights (`model` state dict + `classes`)
 - `outputs/final_lulc_map.png` — 3-panel test-set LULC map
