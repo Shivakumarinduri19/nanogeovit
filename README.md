@@ -18,7 +18,9 @@ metrics:
 
 A compact Vision Transformer (ViT) for 3-class Land Use / Land Cover (LULC) classification on 64x64 RGB satellite imagery from EuroSAT.
 
-![Final 3-Class LULC Classification Map](outputs/final_lulc_map.png)
+![Test-Patch Classification Comparison Montage](outputs/final_lulc_map.png)
+
+*(50×49 montage of the 2,450 EuroSAT RGB test patches: Satellite RGB, Ground Truth LULC, and NanoGeoViT Predicted LULC at 96.20% accuracy — not a geographic map.)*
 
 ## Model Architecture
 
@@ -66,14 +68,16 @@ Evaluated on `checkpoints/nanogeovit_best.pt` on GPU (`cuda`):
 
 ## Model Efficiency
 
-Benchmarked on `64x64x3` patches (`batch=1`, 200 iterations after 20 warmup iterations):
+Benchmarked on `64x64x3` patches:
 
-| Metric | Value |
-|---|---|
-| Parameters | `1,223,427` (`1.22M`) |
-| Model Size (`model.safetensors`) | `4.67 MB` |
-| CPU Latency (`batch=1`) | `3.31 ms` |
-| GPU Latency (`batch=1`, RTX 4050) | `3.62 ms` |
+| Metric | Value | Notes |
+|---|---|---|
+| Total Parameters | `1,223,427` (`1.22M`) | Includes 3-class `head` (`387` params) |
+| Backbone Parameters | `1,223,040` (`1.22M`) | Excludes classification `head` |
+| Backbone FLOPs (`64x64x3`) | `0.1695` GFLOPs | Backbone only (excludes head); `1 MAC = 2 FLOPs` (`FlopCounterMode`, registered ops) |
+| Model Size (`model.safetensors`) | `4.67 MB` | `fp32` weights |
+| CPU Latency (`batch=1`) | `3.31 ms` | 200 iters after 20 warmup |
+| GPU Latency (`batch=1`, RTX 4050) | `3.62 ms` | 200 iters after 20 warmup |
 
 ## Training Details
 
@@ -123,7 +127,7 @@ python push_to_hf.py --repo-id shivainduri/nanogeovit
 - `train.py` — Training loop
 - `validate.py` — Validation metrics and confusion matrix
 - `test.py` — Test metrics and confusion matrix
-- `map.py` — Generates `outputs/final_lulc_map.png`
+- `map.py` — Generates the test-patch classification montage `outputs/final_lulc_map.png`
 - `push_to_hf.py` — Converts checkpoint to `safetensors` + `config.json` and pushes to Hugging Face Hub
 - `checkpoints/nanogeovit_best.pt` — Trained model weights (`model` state dict + `classes`)
-- `outputs/final_lulc_map.png` — 3-panel test-set LULC map
+- `outputs/final_lulc_map.png` — 3-panel test-patch classification comparison montage (`2,450` patches)

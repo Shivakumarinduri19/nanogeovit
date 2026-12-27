@@ -86,11 +86,11 @@ def main():
     titles = [
         f"Satellite RGB ({args.split}, {n} patches)",
         "Ground Truth LULC",
-        f"Predicted LULC Map (Acc: {acc:.2%})",
+        f"Predicted LULC (Acc: {acc:.2%})",
     ]
     panels = [rgb_panel, gt_panel, pred_panel]
 
-    draw.text((pad, 14), "NanoGeoViT - Final 3-Class LULC Classification Map", fill=(20, 20, 20))
+    draw.text((pad, 14), "NanoGeoViT - Test-Patch Classification Comparison (Montage)", fill=(20, 20, 20))
     for i, (title, panel) in enumerate(zip(titles, panels)):
         px = pad + i * (panel_w + pad)
         draw.text((px, 40), title, fill=(40, 40, 40))
