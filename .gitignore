@@ -1,5 +1,6 @@
 EuroSAT/
 EuroSATallBands/
+geo-eval-harness/
 __pycache__/
 *.py[cod]
 .vscode/

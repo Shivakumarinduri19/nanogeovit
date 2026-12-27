@@ -72,7 +72,7 @@ class NanoGeoViT(
         self.norm = nn.LayerNorm(dim)
         self.head = nn.Linear(dim, num_classes)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward_features(self, x: torch.Tensor) -> torch.Tensor:
         x = self.patch(x)
         B = x.size(0)
         cls = self.cls.expand(B, -1, -1)
@@ -80,5 +80,7 @@ class NanoGeoViT(
         x = x + self.pos
         for b in self.blocks:
             x = b(x)
-        x = self.norm(x[:, 0])
-        return self.head(x)
+        return self.norm(x[:, 0])
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.head(self.forward_features(x))
