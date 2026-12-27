@@ -117,6 +117,17 @@ Measured on `64x64x3` inputs using pure PyTorch (`batch=1`, 200 iterations after
 | Batched Throughput (`batch=64`, RTX 4050 GPU) | `13,187.4` samples/sec (`4.70 ms` p50) | Backbone encoder (`profile.json`) |
 | Peak GPU Memory (`batch=64`) | `0.0478 GB` (~`49 MB`) | Backbone encoder (`profile.json`) |
 
+### 4.4 Comparison Against a CNN Baseline (`NanoGeoCNN`)
+
+To compare Vision Transformer vs. convolutional architectures under identical training conditions, we train a 4-stage residual CNN (`NanoGeoCNN` in `cnn_baseline.py`, `64 -> 128 -> 256 -> 256` channels, `AdaptiveAvgPool2d`, `Linear(256, 3)`) from scratch on the exact same 3-class EuroSAT splits (`17,150` train / `4,900` val / `2,450` test), augmentations, and 20-epoch `AdamW` + `CosineAnnealingLR` schedule:
+
+| Model | Total Params | Backbone Params | GFLOPs (`64x64x3`) | Val Acc | Test Acc | CPU Latency (`batch=1`) | GPU Latency (`batch=1`) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **NanoGeoViT** | **1,223,427** | **1,223,040** | **0.1695** | 0.9633 | 0.9620 | **3.31 ms** | 3.62 ms |
+| **NanoGeoCNN** | 2,472,515 | 2,471,744 | 1.7170 | **0.9906** | **0.9927** | 20.55 ms | **2.27 ms** |
+
+`NanoGeoCNN` achieves higher 3-class accuracy (`99.27%` vs. `96.20%`) when trained from scratch on `17,150` patches due to convolutional spatial inductive bias, and is faster per-patch on GPU (`2.27 ms` vs. `3.62 ms`). Conversely, `NanoGeoViT` uses `2.0x` fewer parameters, `10.1x` fewer FLOPs (`1 MAC = 2 FLOPs`), and is `6.2x` faster on CPU (`3.31 ms` vs. `20.55 ms`).
+
 ---
 
 ## 5. Limitations & Future Work

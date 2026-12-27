@@ -138,10 +138,16 @@ python push_to_hf.py --repo-id shivakumarinduri/nanogeovit
 
 - `model.py` — `NanoGeoViT` with `PyTorchModelHubMixin` (`from_pretrained` / `push_to_hub`)
 - `dataset.py` — `EuroSATLULC` dataset loader
-- `train.py` — Training loop
-- `validate.py` — Validation metrics and confusion matrix
+- `train.py` — 3-class `NanoGeoViT` training loop
+- `validate.py` — Validation metrics, confusion matrix, and unified checkpoint/HF loader
 - `test.py` — Test metrics and confusion matrix
 - `map.py` — Generates the test-patch classification montage `outputs/final_lulc_map.png`
+- `cnn_baseline.py` — 4-stage `NanoGeoCNN` baseline trained on the same 3-class splits
+- `nanogeovit_bench.py` — `geo-eval-harness` `BenchModel` wrapper (`NanoGeoViTWrapper`)
+- `nanogeovit.yaml` / `nanogeovit_profile.yaml` — `geo-eval-harness` run and profile configs
 - `push_to_hf.py` — Converts checkpoint to `safetensors` + `config.json` and pushes to Hugging Face Hub
-- `checkpoints/nanogeovit_best.pt` — Trained model weights (`model` state dict + `classes`)
+- `paper.md` — Research paper draft with all experimental results and leakage audit
+- `requirements.txt` — Python dependencies
+- `checkpoints/nanogeovit_best.pt` — Trained `NanoGeoViT` weights (`model` state dict + `classes`)
+- `checkpoints/nanogeocnn_best.pt` — Trained `NanoGeoCNN` baseline weights
 - `outputs/final_lulc_map.png` — 3-panel test-patch classification comparison montage (`2,450` patches)
