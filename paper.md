@@ -2,7 +2,7 @@
 
 **Author:** Shivakumar Induri  
 **Code:** https://github.com/Shivakumarinduri19/nanogeovit  
-**Weights:** https://huggingface.co/shivainduri/nanogeovit  
+**Weights:** https://huggingface.co/shivakumarinduri/nanogeovit  
 
 ---
 
@@ -96,10 +96,10 @@ The primary error mode is `Water` patches misclassified as `Vegetation` (`54 / 5
 | `eurosat-spatial` | 0.5974 (`[0.5854, 0.6106]`) | 0.6724 (`[0.6609, 0.6837]`) |
 
 **Train–Test Overlap (Data Leakage) Audit:** Because `NanoGeoViT` was pretrained on the 3-class `EuroSAT/train.csv` split (`17,150` non-`Highway` patches) before being probed on `geo-eval-harness`, we audited filename-stem overlap between the 3-class pretraining set and the 10-class probe test sets:
-- `eurosat` test (`5,400` patches): **`3,397`** (`62.9%`) appeared in the 3-class training set (`4,406` in 3-class `train + val`).
-- `eurosat-spatial` test (`5,400` patches): **`3,476`** (`64.4%`) appeared in the 3-class training set (`4,539` in 3-class `train + val`).
+- `eurosat` test (`5,400` patches): **`3,397`** (`62.9%`) matched 3-class training filename stems (`4,406` matched 3-class `train + val`).
+- `eurosat-spatial` test (`5,400` patches): **`3,476`** (`64.4%`) matched 3-class training filename stems (`4,539` matched 3-class `train + val`).
 
-Consequently, the `9.48`-percentage-point difference (`0.7672` vs. `0.6724`) reflects a difference between the two probe benchmarks under different train/val/test partitions, **not** zero-leakage generalization to unseen geographic locations.
+Filename-stem matches alone do not establish pixel or geographic-footprint identity without image-hash verification against the `.tif` archive. Even so, this overlap means the `9.48`-percentage-point difference (`0.7672` vs. `0.6724`) reflects a difference between the two probe benchmarks rather than zero-leakage generalization to unseen geographic locations.
 
 ### 4.3 Compute Cost & Inference Latency
 
@@ -132,8 +132,8 @@ Measured on `64x64x3` inputs using pure PyTorch (`batch=1`, 200 iterations after
 ```python
 from model import NanoGeoViT
 
-model = NanoGeoViT.from_pretrained("shivainduri/nanogeovit")
+model = NanoGeoViT.from_pretrained("shivakumarinduri/nanogeovit")
 model.eval()
 ```
 
-Pinned Hugging Face revision: `845f3e55c9cd1ff91e59071615c21b46e44851ff` (`model.safetensors` SHA-256: `a4915c1eee63b5f0ef2f986c70c6559822b28395e9b9575bca07f1714e8ba7f6`).
+Pinned Hugging Face revision: `90f361174ad5ec366d56e8f01734a0f4501e7011` (`model.safetensors` SHA-256: `a4915c1eee63b5f0ef2f986c70c6559822b28395e9b9575bca07f1714e8ba7f6`).

@@ -12,9 +12,9 @@ from PIL import Image, ImageDraw
 import torch
 from torch.utils.data import DataLoader
 
-from dataset import EuroSATLULC, LULC_CLASSES
-from model import NanoGeoViT
+from dataset import EuroSATLULC
 from train import make_transforms
+from validate import load_model
 
 # RGB colors for [Water, Vegetation, Built-up]
 CLASS_COLORS = [
@@ -33,11 +33,7 @@ def main():
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    ckpt = torch.load(args.ckpt, map_location=device, weights_only=True)
-    classes = ckpt.get("classes", LULC_CLASSES)
-
-    model = NanoGeoViT(num_classes=len(classes)).to(device)
-    model.load_state_dict(ckpt["model"])
+    model, classes = load_model(args.ckpt, device)
     model.eval()
 
     ds = EuroSATLULC(args.data_root, args.split, transform=make_transforms(False))

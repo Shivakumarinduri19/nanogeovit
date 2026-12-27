@@ -25,24 +25,26 @@ class NanoGeoViTWrapper(BenchModel):
         self,
         bands: list[BandSpec],
         normalization: NormalizationStrategy | str = NormalizationStrategy.MODEL_NATIVE,
-        weights_path: str | None = "checkpoints/nanogeovit_best.pt",
+        weights_path: str | None = None,
         repo_id: str | None = None,
     ) -> None:
         super().__init__(bands=bands, normalization=normalization)
         if self.num_channels != 3:
             raise ValueError(f"NanoGeoViT expects 3 RGB channels, got {self.num_channels}.")
+        if weights_path is not None and repo_id is not None:
+            raise ValueError("Specify either weights_path or repo_id, not both.")
 
         if repo_id is not None:
             self.backbone = NanoGeoViT.from_pretrained(repo_id)
         else:
             self.backbone = NanoGeoViT()
-            if weights_path is not None:
-                ckpt_path = Path(weights_path)
-                if not ckpt_path.is_absolute():
-                    ckpt_path = Path(__file__).resolve().parent / ckpt_path
-                ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
-                state_dict = ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt
-                self.backbone.load_state_dict(state_dict)
+            resolved = weights_path or "checkpoints/nanogeovit_best.pt"
+            ckpt_path = Path(resolved)
+            if not ckpt_path.is_absolute():
+                ckpt_path = Path(__file__).resolve().parent / ckpt_path
+            ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+            state_dict = ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt
+            self.backbone.load_state_dict(state_dict)
 
         self.backbone.eval()
 

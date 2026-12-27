@@ -3,6 +3,7 @@
 Usage:
     pip install torch torchvision pillow pandas
     python train.py --data-root D:/nanogeovit/EuroSAT --epochs 20 --batch 64
+    python test.py --data-root D:/nanogeovit/EuroSAT
 
 Output: best checkpoint -> checkpoints/nanogeovit_best.pt
 """
@@ -67,13 +68,11 @@ def main():
 
     train_ds = EuroSATLULC(args.data_root, "train", transform=make_transforms(True))
     val_ds = EuroSATLULC(args.data_root, "validation", transform=make_transforms(False))
-    test_ds = EuroSATLULC(args.data_root, "test", transform=make_transforms(False))
-    print("sizes:", len(train_ds), len(val_ds), len(test_ds))
+    print("sizes:", len(train_ds), len(val_ds))
     print("train counts:", dict(train_ds.class_counts()))
 
     train_loader = DataLoader(train_ds, batch_size=args.batch, shuffle=True, num_workers=2, pin_memory=True)
     val_loader = DataLoader(val_ds, batch_size=args.batch, shuffle=False, num_workers=2)
-    test_loader = DataLoader(test_ds, batch_size=args.batch, shuffle=False, num_workers=2)
 
     model = NanoGeoViT().to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
@@ -100,11 +99,6 @@ def main():
             best_acc = val_acc
             torch.save({"model": model.state_dict(), "classes": LULC_CLASSES}, out_dir / "nanogeovit_best.pt")
             print("  saved best checkpoint")
-
-    ckpt = torch.load(out_dir / "nanogeovit_best.pt", map_location=device)
-    model.load_state_dict(ckpt["model"])
-    test_acc = evaluate(model, test_loader, device)
-    print(f"test_acc={test_acc:.4f}")
 
 
 if __name__ == "__main__":

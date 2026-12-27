@@ -48,9 +48,11 @@ EuroSAT's 10 classes are mapped to 3 LULC categories in `dataset.py` (`Highway` 
 
 ## Evaluation Results
 
-Evaluated on `checkpoints/nanogeovit_best.pt` on GPU (`cuda`):
+### 1. 3-Class LULC Task (`Water` / `Vegetation` / `Built-up`)
 
-### Validation Split (`4,900` samples) — **94.78%** (`4644 / 4900`)
+Evaluated on `checkpoints/nanogeovit_best.pt` (and equivalently `model.safetensors`) on GPU (`cuda`):
+
+#### Validation Split (`4,900` samples) — **94.78%** (`4644 / 4900`)
 
 | Class | Support | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
@@ -58,13 +60,24 @@ Evaluated on `checkpoints/nanogeovit_best.pt` on GPU (`cuda`):
 | Vegetation | 2,700 | 0.9342 | 0.9774 | 0.9553 |
 | Built-up | 1,100 | 0.9735 | 0.9700 | 0.9718 |
 
-### Test Split (`2,450` samples) — **96.20%** (`2357 / 2450`)
+#### Test Split (`2,450` samples) — **96.20%** (`2357 / 2450`)
 
 | Class | Support | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
 | Water | 550 | 0.9447 | 0.9000 | 0.9218 |
 | Vegetation | 1,350 | 0.9573 | 0.9793 | 0.9681 |
 | Built-up | 550 | 0.9908 | 0.9818 | 0.9863 |
+
+### 2. 10-Class `geo-eval-harness` Frozen-Feature Probes (Separate Benchmark)
+
+Evaluated on frozen `128`-d `[CLS]` features (`model_native` normalization, `64x64` RGB, `16,200` train / `5,400` val / `5,400` test, `200` bootstrap samples):
+
+| Dataset | `knn5` Accuracy (95% CI) | `linear` Probe Accuracy (95% CI) |
+|---|---:|---:|
+| `eurosat` | 0.7174 (`[0.7048, 0.7302]`) | 0.7672 (`[0.7561, 0.7772]`) |
+| `eurosat-spatial` | 0.5974 (`[0.5854, 0.6106]`) | 0.6724 (`[0.6609, 0.6837]`) |
+
+> **Train–Test Overlap Disclosure:** `NanoGeoViT` was pretrained on the 3-class `EuroSAT/train.csv` split (`17,150` non-`Highway` patches). A filename-stem audit found that **`3,397 / 5,400`** (`62.9%`) of `eurosat` test patches and **`3,476 / 5,400`** (`64.4%`) of `eurosat-spatial` test patches matched pretraining filename stems (`4,406` and `4,539` matched 3-class `train + val`). Because of this overlap (and because filename stems alone do not establish pixel/footprint identity without image-hash verification), these 10-class probe scores **must not** be interpreted as zero-leakage generalization to unseen locations.
 
 ## Model Efficiency
 
@@ -93,31 +106,32 @@ Benchmarked on `64x64x3` patches:
 ```python
 from model import NanoGeoViT
 
-model = NanoGeoViT.from_pretrained("shivainduri/nanogeovit")
+model = NanoGeoViT.from_pretrained("shivakumarinduri/nanogeovit")
 model.eval()
 ```
 
-### Local Training & Evaluation
+### Dataset Splits & Local Evaluation
+
+1. Obtain the EuroSAT RGB dataset with `train.csv`, `validation.csv`, and `test.csv` (e.g. `apollo2506/eurosat-dataset` on Kaggle) and place it at `D:/nanogeovit/EuroSAT` (or pass `--data-root <path>`).
+2. Install dependencies and run evaluation directly from `model.safetensors`, the Hugging Face repo ID (`shivakumarinduri/nanogeovit`), or a local `.pt` checkpoint:
 
 ```bash
 pip install torch torchvision pillow numpy huggingface_hub safetensors
 ```
 
 ```bash
-# Train
+# Train (3-class LULC; saves checkpoints/nanogeovit_best.pt)
 python train.py --data-root D:/nanogeovit/EuroSAT --epochs 20 --batch 64
 
-# Validate
-python validate.py
+# Validate & Test from Hugging Face Hub or local model.safetensors
+python validate.py --ckpt shivakumarinduri/nanogeovit --data-root D:/nanogeovit/EuroSAT
+python test.py --ckpt shivakumarinduri/nanogeovit --data-root D:/nanogeovit/EuroSAT
 
-# Test
-python test.py
-
-# Generate final LULC classification map
-python map.py
+# Generate test-patch classification montage
+python map.py --ckpt shivakumarinduri/nanogeovit --data-root D:/nanogeovit/EuroSAT
 
 # Push safetensors + config.json + code to Hugging Face Hub
-python push_to_hf.py --repo-id shivainduri/nanogeovit
+python push_to_hf.py --repo-id shivakumarinduri/nanogeovit
 ```
 
 ## Files

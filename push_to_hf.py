@@ -4,7 +4,7 @@ Usage:
     1. Log in once:
        python -m huggingface_hub.commands.huggingface_cli login
     2. Push to your repo:
-       python push_to_hf.py --repo-id shivainduri/nanogeovit
+       python push_to_hf.py --repo-id shivakumarinduri/nanogeovit
 """
 
 import argparse
@@ -28,7 +28,7 @@ FILES_TO_UPLOAD = [
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--repo-id", default="shivainduri/nanogeovit")
+    ap.add_argument("--repo-id", default="shivakumarinduri/nanogeovit")
     ap.add_argument("--ckpt", default="checkpoints/nanogeovit_best.pt")
     ap.add_argument("--private", action="store_true", help="Create a private repository")
     args = ap.parse_args()

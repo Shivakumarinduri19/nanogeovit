@@ -3,9 +3,11 @@
 Usage:
     python validate.py
     python validate.py --ckpt checkpoints/nanogeovit_best.pt --data-root D:/nanogeovit/EuroSAT
+    python validate.py --ckpt shivakumarinduri/nanogeovit --data-root D:/nanogeovit/EuroSAT
 """
 
 import argparse
+from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
@@ -14,13 +16,29 @@ from model import NanoGeoViT
 from train import make_transforms
 
 
+def load_model(ckpt_or_repo: str, device: str) -> tuple[NanoGeoViT, list[str]]:
+    """Load NanoGeoViT from a .pt file, .safetensors file, local dir, or HF repo ID."""
+    path = Path(ckpt_or_repo)
+    if path.is_file() and path.suffix == ".safetensors":
+        from safetensors.torch import load_file
+
+        model = NanoGeoViT(num_classes=len(LULC_CLASSES)).to(device)
+        model.load_state_dict(load_file(str(path), device=device))
+        return model, LULC_CLASSES
+    if path.is_file():
+        ckpt = torch.load(path, map_location=device, weights_only=True)
+        classes = ckpt.get("classes", LULC_CLASSES) if isinstance(ckpt, dict) else LULC_CLASSES
+        state_dict = ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt
+        model = NanoGeoViT(num_classes=len(classes)).to(device)
+        model.load_state_dict(state_dict)
+        return model, classes
+    model = NanoGeoViT.from_pretrained(ckpt_or_repo).to(device)
+    return model, LULC_CLASSES
+
+
 def evaluate_split(ckpt_path: str, data_root: str, split: str, batch_size: int = 128):
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    ckpt = torch.load(ckpt_path, map_location=device, weights_only=True)
-    classes = ckpt.get("classes", LULC_CLASSES)
-
-    model = NanoGeoViT(num_classes=len(classes)).to(device)
-    model.load_state_dict(ckpt["model"])
+    model, classes = load_model(ckpt_path, device)
     model.eval()
 
     ds = EuroSATLULC(data_root, split, transform=make_transforms(False))
