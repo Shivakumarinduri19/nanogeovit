@@ -8,7 +8,7 @@
 
 ## Abstract
 
-Large geospatial foundation models often require hundreds of millions of parameters and substantial GPU memory, limiting their deployment on edge devices and resource-constrained workstations. We present **NanoGeoViT**, a compact 6-layer Vision Transformer (`1,223,427` total parameters including the `387`-parameter 3-class head; `1,223,040` backbone parameters; `4.67 MB` in `safetensors`; `0.1695` GFLOPs backbone compute per `64x64` RGB patch at `1 MAC = 2 FLOPs`) trained from scratch for 3-class Land Use / Land Cover (LULC) classification (`Water`, `Vegetation`, `Built-up`) on EuroSAT satellite imagery. On the held-out EuroSAT test split (`2,450` patches), NanoGeoViT achieves **96.20%** overall accuracy (`0.9218`–`0.9863` F1 across classes) while running at `3.31 ms` per patch on CPU and `13,187` samples/sec (`0.0478 GB` peak VRAM) in batched GPU inference on an NVIDIA RTX 4050 Laptop GPU. We also evaluate NanoGeoViT's frozen `128`-dimensional `[CLS]` representations on the 10-class `geo-eval-harness` benchmarks, obtaining **76.72%** linear-probe accuracy on `eurosat` and **67.24%** on `eurosat-spatial`; however, an explicit overlap audit shows that `3,397 / 5,400` (`62.9%`) and `3,476 / 5,400` (`64.4%`) of those probe test patches appeared in the 3-class training split, so those probe scores do not represent zero-leakage generalization to unseen locations. All code, pinned weights, and evaluation scripts are released openly under the MIT license.
+Large geospatial foundation models often require hundreds of millions of parameters and substantial GPU memory, limiting their deployment on edge devices and resource-constrained workstations. We present **NanoGeoViT**, a compact 6-layer Vision Transformer (`1,223,427` total parameters including the `387`-parameter 3-class head; `1,223,040` backbone parameters; `4.67 MB` in `safetensors`; `0.1695` GFLOPs backbone compute per `64x64` RGB patch at `1 MAC = 2 FLOPs`) trained from scratch for 3-class Land Use / Land Cover (LULC) classification (`Water`, `Vegetation`, `Built-up`) on EuroSAT satellite imagery. On the held-out EuroSAT test split (`2,450` patches), NanoGeoViT achieves **96.20%** overall accuracy (`0.9218`–`0.9863` F1 across classes) while running at `3.31 ms` per patch on CPU and `13,187` samples/sec (`0.0478 GB` peak VRAM) in batched GPU inference on an NVIDIA RTX 4050 Laptop GPU. We also evaluate NanoGeoViT's frozen `128`-dimensional `[CLS]` representations on the 10-class `geo-eval-harness` benchmarks (`to_rgb_display_scale` + `(x - 0.5) / 0.5`), obtaining **84.48%** linear-probe accuracy on `eurosat` and **77.30%** on `eurosat-spatial`; however, an explicit overlap audit shows that `3,397 / 5,400` (`62.9%`) and `3,476 / 5,400` (`64.4%`) of those probe test patches appeared in the 3-class training split, so those probe scores do not represent zero-leakage generalization to unseen locations. All code, pinned weights, and evaluation scripts are released openly under the MIT license.
 
 ---
 
@@ -86,20 +86,20 @@ The primary error mode is `Water` patches misclassified as `Vegetation` (`54 / 5
 
 ### 4.2 Standardized 10-Class `geo-eval-harness` Benchmark & Leakage Audit
 
-**Probe Protocol:** We freeze NanoGeoViT and extract `128`-d `[CLS]` embeddings using `geo-eval-harness` (`seed=0`, `64x64` RGB, `model_native` normalization: Sentinel-2 DN scaled to `[0, 1]` reflectance followed by `(x - 0.5) / 0.5`). Both `eurosat` and `eurosat-spatial` use `16,200` train, `5,400` validation, and `5,400` test patches across 10 classes. We evaluate:
+**Probe Protocol:** We freeze NanoGeoViT and extract `128`-d `[CLS]` embeddings using `geo-eval-harness` (`seed=0`, `64x64` RGB, `model_native` display-scale normalization via `to_rgb_display_scale` followed by `(x - 0.5) / 0.5`). Both `eurosat` and `eurosat-spatial` use `16,200` train, `5,400` validation, and `5,400` test patches across 10 classes. We evaluate:
 1. **`knn5`**: 5-nearest-neighbor classification over frozen embeddings.
-2. **`linear`**: L2-regularized logistic regression sweeping `40` log-spaced `C` values in `[10^-6, 10^4]`, selecting `C` on validation (`best_c = 10000.0` for `eurosat`, `522.33` for `eurosat-spatial`), refitting on `train + val` (`merge_val=True`), and evaluating on `test` with `200` bootstrap samples for 95% confidence intervals. The `geo-eval-harness` test splits were never used for model or probe hyperparameter selection.
+2. **`linear`**: L2-regularized logistic regression sweeping `40` log-spaced `C` values in `[10^-6, 10^4]`, selecting `C` on validation (`best_c = 3070.29` for `eurosat`, `0.4375` for `eurosat-spatial`), refitting on `train + val` (`merge_val=True`), and evaluating on `test` with `200` bootstrap samples for 95% confidence intervals. The `geo-eval-harness` test splits were never used for model or probe hyperparameter selection.
 
 | Dataset | `knn5` Accuracy (95% CI) | `linear` Probe Accuracy (95% CI) |
 |---|---:|---:|
-| `eurosat` | 0.7174 (`[0.7048, 0.7302]`) | 0.7672 (`[0.7561, 0.7772]`) |
-| `eurosat-spatial` | 0.5974 (`[0.5854, 0.6106]`) | 0.6724 (`[0.6609, 0.6837]`) |
+| `eurosat` | 0.8135 (`[0.8016, 0.8254]`) | 0.8448 (`[0.8340, 0.8546]`) |
+| `eurosat-spatial` | 0.7278 (`[0.7124, 0.7383]`) | 0.7730 (`[0.7618, 0.7854]`) |
 
 **Train–Test Overlap (Data Leakage) Audit:** Because `NanoGeoViT` was pretrained on the 3-class `EuroSAT/train.csv` split (`17,150` non-`Highway` patches) before being probed on `geo-eval-harness`, we audited filename-stem overlap between the 3-class pretraining set and the 10-class probe test sets:
 - `eurosat` test (`5,400` patches): **`3,397`** (`62.9%`) matched 3-class training filename stems (`4,406` matched 3-class `train + val`).
 - `eurosat-spatial` test (`5,400` patches): **`3,476`** (`64.4%`) matched 3-class training filename stems (`4,539` matched 3-class `train + val`).
 
-Filename-stem matches alone do not establish pixel or geographic-footprint identity without image-hash verification against the `.tif` archive. Even so, this overlap means the `9.48`-percentage-point difference (`0.7672` vs. `0.6724`) reflects a difference between the two probe benchmarks rather than zero-leakage generalization to unseen geographic locations.
+Filename-stem matches alone do not establish pixel or geographic-footprint identity without image-hash verification against the `.tif` archive. Even so, this overlap means the `7.18`-percentage-point difference (`0.8448` vs. `0.7730`) reflects a difference between the two probe benchmarks rather than zero-leakage generalization to unseen geographic locations.
 
 ### 4.3 Compute Cost & Inference Latency
 

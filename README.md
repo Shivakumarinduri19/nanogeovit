@@ -70,12 +70,12 @@ Evaluated on `checkpoints/nanogeovit_best.pt` (and equivalently `model.safetenso
 
 ### 2. 10-Class `geo-eval-harness` Frozen-Feature Probes (Separate Benchmark)
 
-Evaluated on frozen `128`-d `[CLS]` features (`model_native` normalization, `64x64` RGB, `16,200` train / `5,400` val / `5,400` test, `200` bootstrap samples):
+Evaluated on frozen `128`-d `[CLS]` features (`model_native` display-scale normalization via `to_rgb_display_scale` followed by `(x - 0.5) / 0.5`, `64x64` RGB, `16,200` train / `5,400` val / `5,400` test, `200` bootstrap samples):
 
 | Dataset | `knn5` Accuracy (95% CI) | `linear` Probe Accuracy (95% CI) |
 |---|---:|---:|
-| `eurosat` | 0.7174 (`[0.7048, 0.7302]`) | 0.7672 (`[0.7561, 0.7772]`) |
-| `eurosat-spatial` | 0.5974 (`[0.5854, 0.6106]`) | 0.6724 (`[0.6609, 0.6837]`) |
+| `eurosat` | 0.8135 (`[0.8016, 0.8254]`) | 0.8448 (`[0.8340, 0.8546]`) |
+| `eurosat-spatial` | 0.7278 (`[0.7124, 0.7383]`) | 0.7730 (`[0.7618, 0.7854]`) |
 
 > **Train–Test Overlap Disclosure:** `NanoGeoViT` was pretrained on the 3-class `EuroSAT/train.csv` split (`17,150` non-`Highway` patches). A filename-stem audit found that **`3,397 / 5,400`** (`62.9%`) of `eurosat` test patches and **`3,476 / 5,400`** (`64.4%`) of `eurosat-spatial` test patches matched pretraining filename stems (`4,406` and `4,539` matched 3-class `train + val`). Because of this overlap (and because filename stems alone do not establish pixel/footprint identity without image-hash verification), these 10-class probe scores **must not** be interpreted as zero-leakage generalization to unseen locations.
 

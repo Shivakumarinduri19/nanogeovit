@@ -6,7 +6,7 @@ from typing import override
 import torch
 
 from geo_eval_harness.datasets.base import BandSpec
-from geo_eval_harness.models._input_units import InputUnit
+from geo_eval_harness.models._input_units import detect_input_unit, to_rgb_display_scale
 from geo_eval_harness.models._normalization import NormalizationStrategy
 from geo_eval_harness.models.interface import BenchModel
 
@@ -16,9 +16,6 @@ from model import NanoGeoViT
 class NanoGeoViTWrapper(BenchModel):
     """Wraps NanoGeoViT as a frozen 128-d feature extractor for geo-eval-harness."""
 
-    expected_input_unit = InputUnit.REFLECTANCE_0_1
-    pretrain_mean = [0.5, 0.5, 0.5]
-    pretrain_std = [0.5, 0.5, 0.5]
     probe_input_size = 64
 
     def __init__(
@@ -28,11 +25,17 @@ class NanoGeoViTWrapper(BenchModel):
         weights_path: str | None = None,
         repo_id: str | None = None,
     ) -> None:
+        self.handles_own_normalization = (
+            NormalizationStrategy(normalization) == NormalizationStrategy.MODEL_NATIVE
+        )
         super().__init__(bands=bands, normalization=normalization)
         if self.num_channels != 3:
             raise ValueError(f"NanoGeoViT expects 3 RGB channels, got {self.num_channels}.")
         if weights_path is not None and repo_id is not None:
             raise ValueError("Specify either weights_path or repo_id, not both.")
+        self._unit = (
+            detect_input_unit(bands) if self.handles_own_normalization else None
+        )
 
         if repo_id is not None:
             self.backbone = NanoGeoViT.from_pretrained(repo_id)
@@ -50,4 +53,6 @@ class NanoGeoViTWrapper(BenchModel):
 
     @override
     def _forward_patch_features(self, images: torch.Tensor) -> torch.Tensor:
+        if self._unit is not None:
+            images = (to_rgb_display_scale(images, self._unit) - 0.5) / 0.5
         return self.backbone.forward_features(images)
