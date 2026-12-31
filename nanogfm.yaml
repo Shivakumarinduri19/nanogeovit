@@ -1,0 +1,25 @@
+schema_version: 1
+model:
+  name: nanogfm-benv2
+  target: nanogfm_bench.NanoGFMBench
+  kwargs:
+    weights_path: "checkpoints/nanogfm_benv2.pt"
+datasets:
+  - ucmerced
+  - eurosat-spatial
+input:
+  bands: rgb
+  image_size: 64
+  normalization: model
+classification:
+  methods:
+    - knn
+    - linear
+  knn_k: 5
+runtime:
+  device: cuda
+  seed: 0
+output:
+  directory: outputs/nanogfm_benv2
+  file: outputs/nanogfm_benv2/results.csv
+  resume: true

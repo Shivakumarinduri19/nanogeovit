@@ -1,0 +1,25 @@
+schema_version: 1
+model:
+  name: nanogeovit-v2
+  target: nanogfm_bench.NanoGFMBench
+  kwargs:
+    weights_path: "checkpoints/nanogeovit_v2.pt"
+datasets:
+  - ucmerced
+  - eurosat-spatial
+input:
+  bands: rgb
+  image_size: 64
+  normalization: model
+classification:
+  methods:
+    - knn
+    - linear
+  knn_k: 5
+runtime:
+  device: cuda
+  seed: 0
+output:
+  directory: outputs/nanogeovit_v2
+  file: outputs/nanogeovit_v2/results.csv
+  resume: true
